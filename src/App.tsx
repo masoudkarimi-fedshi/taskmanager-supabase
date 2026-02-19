@@ -90,6 +90,12 @@ function App() {
               {task.description && (
                 <span className="task-description">{task.description}</span>
               )}
+              <time className="task-created" dateTime={task.created_at}>
+                {new Date(task.created_at).toLocaleString(undefined, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </time>
             </div>
             <button
               type="button"
