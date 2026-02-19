@@ -8,8 +8,12 @@ export interface User {
 
 export interface AuthContextValue {
   user: User | null
+  /** Profile avatar URL from public profiles table; null if not loaded or no avatar */
+  avatarUrl: string | null
   session: Session | null
   loading: boolean
+  /** Refetch profile (e.g. after uploading a new avatar) */
+  refreshProfile: () => Promise<void>
   login: (email: string, password: string) => Promise<{ error: { message: string } | null }>
   signup: (
     name: string,

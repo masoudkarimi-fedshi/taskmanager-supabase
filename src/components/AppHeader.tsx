@@ -1,9 +1,11 @@
 import { useRef, useState, useEffect } from 'react'
 import { useAuth } from '../contexts/useAuth'
+import { ProfilePictureDialog } from './ProfilePictureDialog'
 
 export function AppHeader() {
-  const { user, logout } = useAuth()
+  const { user, avatarUrl, session, refreshProfile, logout } = useAuth()
   const [open, setOpen] = useState(false)
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -17,6 +19,11 @@ export function AppHeader() {
   }, [])
 
   const initial = user?.name?.charAt(0)?.toUpperCase() ?? '?'
+
+  const handleProfilePictureSuccess = () => {
+    refreshProfile()
+    setOpen(false)
+  }
 
   return (
     <header className="app-header">
@@ -32,11 +39,29 @@ export function AppHeader() {
             aria-expanded={open}
             aria-haspopup="true"
           >
-            {initial}
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt=""
+                className="app-header-avatar-img"
+              />
+            ) : (
+              initial
+            )}
           </button>
           {open && (
             <div className="app-header-dropdown">
               <div className="app-header-dropdown-email">{user?.email}</div>
+              <button
+                type="button"
+                className="app-header-dropdown-item"
+                onClick={() => {
+                  setProfileDialogOpen(true)
+                  setOpen(false)
+                }}
+              >
+                Update profile picture
+              </button>
               <button
                 type="button"
                 className="app-header-dropdown-item app-header-dropdown-logout"
@@ -51,6 +76,13 @@ export function AppHeader() {
           )}
         </div>
       </div>
+
+      <ProfilePictureDialog
+        open={profileDialogOpen}
+        onClose={() => setProfileDialogOpen(false)}
+        userId={session?.user?.id ?? ''}
+        onSuccess={handleProfilePictureSuccess}
+      />
     </header>
   )
 }
