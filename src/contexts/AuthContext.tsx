@@ -1,49 +1,101 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
+import { supabase } from '../supabase-client'
+import type { Session, User as SupabaseUser } from '@supabase/supabase-js'
+import { AuthContext } from './useAuth'
+import type { User } from './useAuth'
 
-export interface User {
-  name: string
-  email: string
+function mapSupabaseUser(sbUser: SupabaseUser | null): User | null {
+  if (!sbUser?.email) return null
+  const name =
+    (sbUser.user_metadata?.name as string)?.trim() ||
+    sbUser.email.split('@')[0] ||
+    'User'
+  return {
+    name: name.charAt(0).toUpperCase() + name.slice(1),
+    email: sbUser.email,
+  }
 }
 
-interface AuthContextValue {
-  user: User | null
-  login: (email: string, password: string) => void
-  signup: (name: string, email: string, password: string) => void
-  logout: () => void
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
+export type { User }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [sessionState, setSessionState] = useState<Session | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  const login = (email: string, _password: string) => {
-    // Fake login: use email local part as name for demo
-    const name = email.split('@')[0] || 'User'
-    setUser({ name: name.charAt(0).toUpperCase() + name.slice(1), email })
-  }
-
-  const signup = (name: string, email: string, _password: string) => {
-    const displayName = name.trim() || email.split('@')[0] || 'User'
-    setUser({
-      name: displayName.charAt(0).toUpperCase() + displayName.slice(1),
-      email,
+  useEffect(() => {
+    let cancelled = false
+    supabase.auth.getSession().then(({ data: { session: currentSession }, error }) => {
+      if (cancelled) return
+      if (error) console.error('Error fetching session', error)
+      const update = () => {
+        if (cancelled) return
+        if (error) {
+          setSessionState(null)
+          setUser(null)
+        } else {
+          setSessionState(currentSession)
+          setUser(mapSupabaseUser(currentSession?.user ?? null))
+        }
+        setLoading(false)
+      }
+      queueMicrotask(update)
     })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSessionState(newSession)
+      setUser(mapSupabaseUser(newSession?.user ?? null))
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const login = async (
+    email: string,
+    password: string
+  ): Promise<{ error: { message: string } | null }> => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    return { error: error ? { message: error.message } : null }
   }
 
-  const logout = () => {
-    setUser(null)
+  const signup = async (
+    name: string,
+    email: string,
+    password: string
+  ): Promise<{ error: { message: string } | null; needsEmailVerification?: boolean }> => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { name: name.trim() || undefined } },
+    })
+    if (error) return { error: { message: error.message } }
+    const needsEmailVerification =
+      data.user != null && !data.session
+    return { error: null, needsEmailVerification }
+  }
+
+  const logout = async () => {
+    await supabase.auth.signOut()
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, signup, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session: sessionState,
+        loading,
+        login,
+        signup,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
-  return ctx
 }

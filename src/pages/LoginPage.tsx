@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth } from '../contexts/useAuth'
 
 type Mode = 'login' | 'signup'
 
@@ -9,14 +9,58 @@ export function LoginPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [signupSuccess, setSignupSuccess] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (mode === 'login') {
-      login(email, password)
-    } else {
-      signup(name, email, password)
+    setError(null)
+    setSignupSuccess(false)
+    setSubmitting(true)
+    try {
+      if (mode === 'login') {
+        const { error: err } = await login(email, password)
+        if (err) setError(err.message)
+      } else {
+        const { error: err, needsEmailVerification } = await signup(
+          name,
+          email,
+          password
+        )
+        if (err) {
+          setError(err.message)
+        } else if (needsEmailVerification) {
+          setSignupSuccess(true)
+        }
+      }
+    } finally {
+      setSubmitting(false)
     }
+  }
+
+  if (signupSuccess) {
+    return (
+      <div className="auth-page">
+        <div className="auth-gradient" aria-hidden />
+        <div className="auth-card auth-message-card">
+          <h1 className="auth-title">Check your email</h1>
+          <p className="auth-subtitle auth-message-body">
+            Go to your email and verify your sign up. Then you can sign in.
+          </p>
+          <button
+            type="button"
+            className="auth-submit"
+            onClick={() => {
+              setSignupSuccess(false)
+              setMode('login')
+            }}
+          >
+            Back to login
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -48,6 +92,12 @@ export function LoginPage() {
             Sign up
           </button>
         </div>
+
+        {error && (
+          <div className="auth-error" role="alert">
+            {error}
+          </div>
+        )}
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {mode === 'signup' && (
@@ -81,8 +131,14 @@ export function LoginPage() {
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             required
           />
-          <button type="submit" className="auth-submit">
-            {mode === 'login' ? 'Sign in' : 'Sign up'}
+          <button type="submit" className="auth-submit" disabled={submitting}>
+            {submitting
+              ? mode === 'login'
+                ? 'Signing in…'
+                : 'Signing up…'
+              : mode === 'login'
+                ? 'Sign in'
+                : 'Sign up'}
           </button>
         </form>
       </div>
