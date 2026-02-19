@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../contexts/useAuth'
+import { AppLogo } from '../components/AppLogo'
 
 type Mode = 'login' | 'signup'
 
@@ -44,7 +45,10 @@ export function LoginPage() {
       <div className="auth-page">
         <div className="auth-gradient" aria-hidden />
         <div className="auth-card auth-message-card">
-          <h1 className="auth-title">Check your email</h1>
+          <header className="auth-card-header">
+            <AppLogo variant="large" />
+            <h1 className="auth-title">Check your email</h1>
+          </header>
           <p className="auth-subtitle auth-message-body">
             Go to your email and verify your sign up. Then you can sign in.
           </p>
@@ -67,14 +71,17 @@ export function LoginPage() {
     <div className="auth-page">
       <div className="auth-gradient" aria-hidden />
       <div className="auth-card">
-        <h1 className="auth-title">
-          {mode === 'login' ? 'Welcome back' : 'Create account'}
-        </h1>
-        <p className="auth-subtitle">
-          {mode === 'login'
-            ? 'Sign in to continue to your tasks'
-            : 'Sign up with your email and password'}
-        </p>
+        <header className="auth-card-header">
+          <AppLogo variant="large" />
+          <h1 className="auth-title">
+            {mode === 'login' ? 'Welcome back' : 'Create account'}
+          </h1>
+          <p className="auth-subtitle">
+            {mode === 'login'
+              ? 'Sign in to continue to your tasks'
+              : 'Sign up with your email and password'}
+          </p>
+        </header>
 
         <div className="auth-tabs">
           <button

@@ -22,12 +22,13 @@ function AppContent() {
   }
 
   return (
-    <>
+    <div className="app-screen">
+      <div className="app-screen-gradient" aria-hidden />
       <AppHeader />
       <main className="app-main">
         <TasksScreen session={session} />
       </main>
-    </>
+    </div>
   )
 }
 

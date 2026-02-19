@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import ReactCrop, {
   type Crop,
   type PixelCrop,
@@ -123,7 +124,7 @@ export function ProfilePictureDialog({
 
   if (!open) return null
 
-  return (
+  const dialogContent = (
     <div className="profile-picture-dialog-backdrop" onClick={handleClose}>
       <div
         className="profile-picture-dialog"
@@ -213,4 +214,6 @@ export function ProfilePictureDialog({
       </div>
     </div>
   )
+
+  return createPortal(dialogContent, document.body)
 }

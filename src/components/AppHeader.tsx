@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react'
 import { useAuth } from '../contexts/useAuth'
+import { AppLogo } from './AppLogo'
 import { ProfilePictureDialog } from './ProfilePictureDialog'
 
 export function AppHeader() {
@@ -28,7 +29,7 @@ export function AppHeader() {
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <span className="app-header-title">Task Manager</span>
+        <AppLogo variant="compact" className="app-header-logo" />
         <div className="app-header-user" ref={ref}>
           <span className="app-header-username">{user?.name}</span>
           <button

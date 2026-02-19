@@ -127,9 +127,8 @@ export function TasksScreen({session}: {session: Session}) {
 
   return (
     <div className="todo-screen">
-      <h1>Task Manager CRUD</h1>
-
       <form className="todo-form" onSubmit={handleSubmit}>
+        <p className="todo-form-intro">What do you need to get done? Add a task below.</p>
         <input
           type="text"
           placeholder="Title"
