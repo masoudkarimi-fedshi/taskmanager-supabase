@@ -67,7 +67,12 @@ function App() {
     }
   }
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from('tasks').delete().eq('id', id)
+    if (error) {
+      console.error('Error deleting task', error)
+      return
+    }
     setTasks((prev) => prev.filter((t) => t.id !== id))
   }
 
