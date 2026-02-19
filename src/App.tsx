@@ -1,30 +1,57 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
+import { supabase } from './supabase-client'
 
 interface Task {
   id: string
   title: string
   description: string
+  created_at: string
 }
 
 function App() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+
+  const fetchTasks = async () => {
+    const { data, error } = await supabase.from('tasks')
+      .select('*')
+      .order('created_at', { ascending: true })
+
+    if (error) {
+      console.error('Error fetching tasks', error)
+      return
+    }
+    setTasks(data)
+  }
+  useEffect(() => {
+    fetchTasks()
+  }, [])
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    setTasks((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
+
+    setIsSubmitting(true)
+    try {
+      const { error } = await supabase.from('tasks').insert({
         title: title.trim(),
         description: description.trim(),
-      },
-    ])
-    setTitle('')
-    setDescription('')
+      })
+      if (error) {
+        console.error('Error adding task', error)
+        return
+      }
+      
+      setTitle('')
+      setDescription('')
+    } finally {
+      setIsSubmitting(false)
+      fetchTasks()
+    }
   }
 
   const handleDelete = (id: string) => {
@@ -33,7 +60,7 @@ function App() {
 
   return (
     <div className="todo-screen">
-      <h1>Tasks</h1>
+      <h1>Task Manager CRUD</h1>
 
       <form className="todo-form" onSubmit={handleSubmit}>
         <input
@@ -50,7 +77,9 @@ function App() {
           onChange={(e) => setDescription(e.target.value)}
           aria-label="Task description"
         />
-        <button type="submit">Add task</button>
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Adding…' : 'Add task'}
+        </button>
       </form>
 
       <ul className="task-list">
