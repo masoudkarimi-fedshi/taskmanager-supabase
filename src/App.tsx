@@ -6,7 +6,7 @@ import { LoginPage } from './pages/LoginPage'
 import { TasksScreen } from './pages/TasksScreen'
 
 function AppContent() {
-  const { user, loading } = useAuth()
+  const { loading, session } = useAuth()
 
   if (loading) {
     return (
@@ -17,7 +17,7 @@ function AppContent() {
     )
   }
 
-  if (!user) {
+  if (!session) {
     return <LoginPage />
   }
 
@@ -25,7 +25,7 @@ function AppContent() {
     <>
       <AppHeader />
       <main className="app-main">
-        <TasksScreen />
+        <TasksScreen session={session} />
       </main>
     </>
   )

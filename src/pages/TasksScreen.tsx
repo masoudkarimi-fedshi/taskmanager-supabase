@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase-client'
+import type { Session } from '@supabase/supabase-js'
 
 interface Task {
   id: string
@@ -17,7 +18,7 @@ function EditIcon() {
   )
 }
 
-export function TasksScreen() {
+export function TasksScreen({session}: {session: Session}) {
   const [tasks, setTasks] = useState<Task[]>([])
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -30,7 +31,7 @@ export function TasksScreen() {
   const fetchTasks = async () => {
     const { data, error } = await supabase.from('tasks')
       .select('*')
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
 
     if (error) {
       console.error('Error fetching tasks', error)
@@ -43,16 +44,33 @@ export function TasksScreen() {
     fetchTasks()
   }, [])
 
+  useEffect(() => {
+    const channel = supabase.channel('tasks-channel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, (payload) => {
+        console.log('Task changed', payload)
+        fetchTasks()
+      })
+      .subscribe((status)=> {
+        console.log('Subscription status', status)
+      })
+   
+    return () => {
+      channel.unsubscribe()
+    }
+  }, [session])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
 
     setIsSubmitting(true)
     try {
-      const { error } = await supabase.from('tasks').insert({
-        title: title.trim(),
-        description: description.trim(),
-      })
+      const { error } = await supabase.from('tasks')
+        .insert({
+          title: title.trim(),
+          description: description.trim(),
+          email: session.user.email,
+        })
       if (error) {
         console.error('Error adding task', error)
         return
@@ -61,7 +79,6 @@ export function TasksScreen() {
       setDescription('')
     } finally {
       setIsSubmitting(false)
-      fetchTasks()
     }
   }
 
@@ -71,7 +88,6 @@ export function TasksScreen() {
       console.error('Error deleting task', error)
       return
     }
-    setTasks((prev) => prev.filter((t) => t.id !== id))
   }
 
   const openEdit = (task: Task) => {
@@ -98,12 +114,12 @@ export function TasksScreen() {
           description: editDescription.trim(),
         })
         .eq('id', editingTask.id)
+        .eq('email', session.user.email)
       if (error) {
         console.error('Error updating task', error)
         return
       }
       closeEdit()
-      fetchTasks()
     } finally {
       setIsUpdating(false)
     }
